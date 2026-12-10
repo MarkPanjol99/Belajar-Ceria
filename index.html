@@ -2187,5 +2187,68 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   });
 }());
 </script>
+<script>
+/* NUSA DEV R8.1 — explicit password-reset click handler + visible diagnostics */
+(function () {
+  function installResetHandler() {
+    var oldBtn = document.getElementById('btnConfirmTeacherReset');
+    if (!oldBtn) return;
+    // Replace the element to remove any earlier listener that may have failed silently.
+    var btn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(btn, oldBtn);
+    btn.addEventListener('click', async function (event) {
+      event.preventDefault();
+      var status = document.getElementById('authStatus');
+      function show(message, ok) {
+        if (status) { status.textContent = message; status.style.color = ok ? '#137547' : '#b42318'; }
+      }
+      var usernameEl = document.getElementById('resetTeacherUser');
+      var otpEl = document.getElementById('resetTeacherOtp');
+      var passEl = document.getElementById('resetTeacherNewPass');
+      var confirmEl = document.getElementById('resetTeacherConfirmPass');
+      var username = usernameEl ? usernameEl.value.trim() : '';
+      var otp = otpEl ? otpEl.value.trim() : '';
+      var password = passEl ? passEl.value : '';
+      var confirm = confirmEl ? confirmEl.value : '';
+      if (!username) { show('Masukkan username akun terlebih dahulu.'); if (usernameEl) usernameEl.focus(); return; }
+      if (!/^[0-9]{6}$/.test(otp)) { show('OTP harus terdiri dari 6 angka.'); if (otpEl) otpEl.focus(); return; }
+      if (password.length < 10) { show('Password baru minimal 10 karakter.'); if (passEl) passEl.focus(); return; }
+      if (password !== confirm) { show('Konfirmasi password belum sama.'); if (confirmEl) confirmEl.focus(); return; }
+      var apiUrl = window.NUSA_DEV_API_URL || '';
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:[?#].*)?$/.test(apiUrl)) {
+        show('URL API DEV belum valid. Pastikan URL Web App DEV berakhiran /exec.'); return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      show('Permintaan penyimpanan dikirim ke server DEV…');
+      try {
+        var response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'resetTeacherPasswordWithOtp', data: { username: username, otp: otp, newPassword: password } })
+        });
+        var raw = await response.text();
+        var result;
+        try { result = JSON.parse(raw); } catch (_) { throw new Error('Respons server bukan JSON. Periksa apakah URL API mengarah ke deployment DEV yang benar.'); }
+        if (!response.ok) throw new Error('Server DEV mengembalikan HTTP ' + response.status + '.');
+        if (!result || result.ok !== true) throw new Error((result && result.message) || 'Server menolak reset password tanpa pesan.');
+        show(result.message || 'Password berhasil diperbarui. Silakan login kembali.', true);
+        var fields = document.getElementById('teacherOtpFields'); if (fields) fields.hidden = true;
+        var resetPanel = document.getElementById('teacherResetPanel'); if (resetPanel) resetPanel.hidden = true;
+        var teacherPanel = document.getElementById('teacherPanel'); if (teacherPanel) teacherPanel.hidden = false;
+        var loginUser = document.getElementById('authTeacherUser'); if (loginUser) loginUser.value = username;
+        var loginPass = document.getElementById('authTeacherPass'); if (loginPass) loginPass.value = '';
+      } catch (err) {
+        show('Password belum tersimpan: ' + (err && err.message ? err.message : String(err)));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Password Baru';
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installResetHandler);
+  else installResetHandler();
+})();
+</script>
 </body>
 </html>
