@@ -1279,6 +1279,12 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   var nusaDynamicContentLoaded = false;
   var nusaDynamicContentLoadedAges = {};
   var nusaDynamicContentLoading = false;
+  // Helper lokal untuk render konten anak; jangan bergantung pada helper dashboard admin.
+  function nusaEscapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
+    });
+  }
   function applyNusaDynamicContent(result, age) {
     if (!result || !result.ok || Number(result.age)!==Number(age)) return false;
     var mats=result.materials||[], acts=result.activities||[], qs=result.questions||[];
@@ -1294,10 +1300,17 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
         return {ask:String(q.prompt||'Pilih jawaban yang benar'),opts:opts,feedback:String(q.feedback||''),imageUrl:String(q.imageUrl||''),audioUrl:String(q.audioUrl||'')};
       }).filter(function(q){return q.opts.length>=2;});
       if(!quiz.length) return;
-      next.push({id:String(a.activityId),n:index+1,title:String(a.title||'Kegiatan'),kind:'Kuis & Suara',ico:'🌟',meta:quiz.length+' Soal',description:String(a.description||''),instructions:String(a.instructions||''),imageUrl:String(a.imageUrl||''),audioUrl:String(a.audioUrl||''),materialTitle:String(mat?mat.title:''),q:quiz});
+      next.push({id:'DB_'+String(a.activityId),n:0,title:String(a.title||'Kegiatan'),kind:'Kuis & Suara',ico:'🌟',meta:quiz.length+' Soal',description:String(a.description||''),instructions:String(a.instructions||''),imageUrl:String(a.imageUrl||''),audioUrl:String(a.audioUrl||''),materialTitle:String(mat?mat.title:''),q:quiz});
     });
     if(!next.length) return false;
-    DATA[String(age)]=next;
+    // Pertahankan semua modul bawaan; tambahkan kegiatan database setelahnya.
+    // Jika fungsi dipanggil ulang, ganti hanya modul DB yang berasal dari activityId sama.
+    var existing = DATA[String(age)] || [];
+    var nextIds = {};
+    next.forEach(function(m){ nextIds[m.id] = true; });
+    var kept = existing.filter(function(m){ return !nextIds[m.id]; });
+    next.forEach(function(m, i){ m.n = kept.length + i + 1; });
+    DATA[String(age)] = kept.concat(next);
     nusaDynamicContentLoadedAges[String(age)]=true;
     nusaDynamicContentLoaded=true;
     return true;
@@ -1346,8 +1359,8 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
         '<span class="mod-badge">Modul ' + m.n + '</span>' +
         '<span class="mod-kind">' + m.kind + '</span>' +
         '<span class="mod-ico">' + m.ico + '</span>' +
-        '<div class="mod-name">' + escapeHtml(m.title) + '</div>' +
-        (m.materialTitle ? '<div style="font-size:11px;color:#64748b;margin-top:4px">Materi: ' + escapeHtml(m.materialTitle) + '</div>' : '') +
+        '<div class="mod-name">' + nusaEscapeHtml(m.title) + '</div>' +
+        (m.materialTitle ? '<div style="font-size:11px;color:#64748b;margin-top:4px">Materi: ' + nusaEscapeHtml(m.materialTitle) + '</div>' : '') +
         '<div class="mod-meta">' + m.meta + '</div>' +
         '<div class="mod-star">' + starLabel + '</div>';
       card.addEventListener('click', function() { launchModule(m); });
