@@ -851,6 +851,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
       case 'revokeAuthSession': data.sessionToken = args[0]; break;
       case 'saveChildLearningEvent': data.childSessionToken = args[0]; data.event = args[1]; break;
       case 'getChildLearningResults': data.childSessionToken = args[0]; break;
+      case 'getChildLearningContent': data.childSessionToken = args[0]; break;
       case 'getTeacherDashboardSummary': data.sessionToken = args[0]; break;
       case 'listTeacherStudentLogs': data.sessionToken = args[0]; data.limit = args[1]; break;
       case 'listTeacherStudentResults': data.sessionToken = args[0]; data.limit = args[1]; break;
@@ -870,6 +871,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
       .then(function(result){
         if(action === 'listChildProfilesForTeacher' && (!result || !result.ok)) throw new Error(result && result.message || 'Sesi guru tidak valid.');
         if(action === 'getChildLearningResults' && (!result || !result.ok)) throw new Error(result && result.message || 'Hasil belajar anak gagal dimuat.');
+        if(action === 'getChildLearningContent' && (!result || !result.ok)) throw new Error(result && result.message || 'API DEV menolak permintaan konten anak. Periksa deployment backend DEV.');
         var value = result;
         if(action === 'getAudioMp3') value = result && result.audio || '';
         else if(action === 'listActiveChildProfiles' || action === 'listChildProfilesForTeacher') value = result && result.profiles || [];
@@ -1274,6 +1276,39 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     screenNow = id;
   }
 
+  var nusaDynamicContentLoaded = false;
+  var nusaDynamicContentLoading = false;
+  function applyNusaDynamicContent(result, age) {
+    if (!result || !result.ok || Number(result.age)!==Number(age)) return false;
+    var mats=result.materials||[], acts=result.activities||[], qs=result.questions||[];
+    if (!mats.length || !acts.length || !qs.length) return false;
+    var next = [];
+    acts.forEach(function(a, index){
+      var mat=mats.find(function(m){return String(m.materialId)===String(a.materialId);});
+      var items=qs.filter(function(q){return String(q.activityId)===String(a.activityId);}).sort(function(x,y){return Number(x.sortOrder||0)-Number(y.sortOrder||0);});
+      if(!items.length) return;
+      var quiz=items.map(function(q){
+        var raw=[q.optionA,q.optionB,q.optionC,q.optionD].filter(function(v){return String(v||'').trim()!=='';});
+        var opts=raw.map(function(label,i){return {lbl:String(label),pic:['🅰️','🅱️','🅲','🅳'][i]||'🌟',ok:String(label).trim().toLowerCase()===String(q.correctAnswer||'').trim().toLowerCase(),kw:[String(label)]};});
+        return {ask:String(q.prompt||'Pilih jawaban yang benar'),opts:opts,feedback:String(q.feedback||''),imageUrl:String(q.imageUrl||''),audioUrl:String(q.audioUrl||'')};
+      }).filter(function(q){return q.opts.length>=2;});
+      if(!quiz.length) return;
+      next.push({id:String(a.activityId),n:index+1,title:String(a.title||'Kegiatan'),kind:'Kuis & Suara',ico:'🌟',meta:quiz.length+' Soal',description:String(a.description||''),instructions:String(a.instructions||''),imageUrl:String(a.imageUrl||''),audioUrl:String(a.audioUrl||''),materialTitle:String(mat?mat.title:''),q:quiz});
+    });
+    if(!next.length) return false;
+    DATA[String(age)]=next;
+    nusaDynamicContentLoaded=true;
+    return true;
+  }
+  function loadNusaDynamicContent(age, done) {
+    if(nusaDynamicContentLoaded){done(true,'Konten database sudah dimuat.');return;}
+    var token='';try{token=sessionStorage.getItem('nusa_dev_child_token')||'';}catch(e){}
+    if(!token || !(window.google&&google.script&&google.script.run)){done(false,'Token sesi anak atau koneksi API tidak tersedia. Login ulang dan pastikan URL API DEV benar.');return;}
+    if(nusaDynamicContentLoading){setTimeout(function(){loadNusaDynamicContent(age,done);},250);return;}
+    nusaDynamicContentLoading=true;
+    google.script.run.withSuccessHandler(function(r){nusaDynamicContentLoading=false;var ok=applyNusaDynamicContent(r,age);done(ok,ok?'Konten database DEV aktif.':'API merespons tetapi materi/kegiatan/soal aktif tidak lengkap atau usia tidak cocok. Jalankan seeder dan periksa sheet LEARNING_MATERIALS, LEARNING_ACTIVITIES, LEARNING_QUESTIONS.');}).withFailureHandler(function(e){nusaDynamicContentLoading=false;done(false,(e&&e.message)||'Gagal menghubungi API konten DEV. Periksa URL deployment dan versi backend.');}).getChildLearningContent(token);
+  }
+
   function showAge(age) {
     ageNow = age;
     var list = DATA[String(age)] || [];
@@ -1293,7 +1328,8 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
         '<span class="mod-badge">Modul ' + m.n + '</span>' +
         '<span class="mod-kind">' + m.kind + '</span>' +
         '<span class="mod-ico">' + m.ico + '</span>' +
-        '<div class="mod-name">' + m.title + '</div>' +
+        '<div class="mod-name">' + escapeHtml(m.title) + '</div>' +
+        (m.materialTitle ? '<div style="font-size:11px;color:#64748b;margin-top:4px">Materi: ' + escapeHtml(m.materialTitle) + '</div>' : '') +
         '<div class="mod-meta">' + m.meta + '</div>' +
         '<div class="mod-star">' + starLabel + '</div>';
       card.addEventListener('click', function() { launchModule(m); });
@@ -1472,6 +1508,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     title.style.marginTop = '0';
     title.textContent = item.ask;
     body.appendChild(title);
+    if (item.imageUrl) { var qimg=document.createElement('img'); qimg.src=item.imageUrl; qimg.alt='Gambar soal'; qimg.loading='lazy'; qimg.style.cssText='display:block;max-width:160px;max-height:130px;object-fit:contain;margin:8px auto;border-radius:12px'; qimg.onerror=function(){this.style.display='none';}; body.appendChild(qimg); }
 
     var grid = document.createElement('div');
     grid.className = 'opt-grid';
@@ -2059,7 +2096,16 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     ageNow = n;
     var welcome = document.getElementById('welcomeBox');
     if (welcome) { welcome.hidden = true; welcome.style.display = 'none'; }
-    showAge(n);
+    if (nusaDynamicContentLoaded) { showAge(n); return; }
+    var holder=document.getElementById('modList');
+    if(holder) holder.innerHTML='<div style="padding:18px;text-align:center">Memuat materi belajar untuk usia '+n+' tahun…</div>';
+    loadNusaDynamicContent(n,function(ok,detail){
+      if(ok){showAge(n);var successStatus=document.getElementById('guideSub');if(successStatus)successStatus.textContent='Materi dari database DEV berhasil dimuat untuk usia '+n+' tahun.';return;}
+      // Keep the previous built-in modules usable, but clearly disclose that DB content did not load.
+      showAge(n);
+      var status=document.getElementById('guideSub');
+      if(status) status.textContent='PERINGATAN: masih memakai modul bawaan lama. '+(detail||'Konten database DEV gagal dimuat.')+' Jika baru memasang R14, jalankan seedNusaLearningContentDEV(), deploy backend DEV versi terbaru, dan pastikan URL API di HTML menunjuk ke deployment tersebut.';
+    });
   };
 })();
 
