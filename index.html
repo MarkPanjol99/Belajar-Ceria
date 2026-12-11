@@ -2067,7 +2067,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   document.getElementById('btnBackTeacherLogin').addEventListener('click',function(){showTeacherReset(false);document.getElementById('teacherPanel').hidden=false;});
   document.getElementById('btnRequestTeacherOtp').addEventListener('click',function(){var b=this,u=document.getElementById('resetTeacherUser').value.trim();if(!u){msg('Masukkan username guru terlebih dahulu.');return;}b.disabled=true;b.textContent='Mengirim...';resetApi('requestTeacherPasswordReset',{username:u}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.message)||'Permintaan OTP gagal.');document.getElementById('teacherOtpFields').hidden=false;msg(r.message||'Jika akun terdaftar dan memiliki email pemulihan, OTP akan dikirim.');}).catch(function(e){msg(e.message||'Permintaan OTP belum berhasil.');}).finally(function(){b.disabled=false;b.textContent='Kirim Ulang Kode OTP ke Email';});});
   document.getElementById('btnConfirmTeacherReset').addEventListener('click',function(){var b=this,u=document.getElementById('resetTeacherUser').value.trim(),otp=document.getElementById('resetTeacherOtp').value.trim(),p1=document.getElementById('resetTeacherNewPass').value,p2=document.getElementById('resetTeacherConfirmPass').value;if(!u||!/^[0-9]{6}$/.test(otp)){msg('Masukkan username dan OTP 6 angka yang valid.');return;}if(p1.length<10){msg('Password baru minimal 10 karakter.');return;}if(p1!==p2){msg('Konfirmasi password belum sama.');return;}b.disabled=true;b.textContent='Menyimpan...';resetApi('resetTeacherPasswordWithOtp',{username:u,otp:otp,newPassword:p1}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.message)||'Reset password gagal.');msg(r.message||'Password berhasil diperbarui.');document.getElementById('teacherOtpFields').hidden=true;document.getElementById('teacherResetPanel').hidden=true;document.getElementById('teacherPanel').hidden=false;document.getElementById('authTeacherUser').value=u;document.getElementById('authTeacherPass').value='';}).catch(function(e){msg(e.message||'Reset password belum berhasil.');}).finally(function(){b.disabled=false;b.textContent='Simpan Password Baru';});});
-  document.getElementById('btnTeacherLogin').addEventListener('click',function(){var b=this,u=document.getElementById('authTeacherUser').value.trim(),p=document.getElementById('authTeacherPass').value;if(!u||!p){msg('Isi username dan password terlebih dahulu.');return;}if(!(window.google&&google.script&&google.script.run)){msg('Backend autentikasi DEV belum terhubung.');return;}busy(b,true);google.script.run.withSuccessHandler(function(r){busy(b,false);if(!r||!r.ok){msg((r&&r.message)||'Login gagal.');return;}teacherSessionToken=r.sessionToken||'';if(!teacherSessionToken){msg('Login berhasil tetapi token sesi tidak diterima. Pastikan Kode.gs R4 terpasang dan web app DEV sudah diperbarui.');return;}sessionStorage.setItem('nusa_dev_session_token',teacherSessionToken);sessionStorage.setItem('nusa_dev_role',r.role||'teacher');sessionStorage.setItem('nusa_dev_name',r.displayName||u);showTeacherDashboard(r.displayName||u,r.role||'teacher');}).withFailureHandler(function(){busy(b,false);msg('Login gagal diproses oleh server DEV.');}).loginTeacher(u,p);});
+  document.getElementById('btnTeacherLogin').addEventListener('click',function(){var b=this,u=document.getElementById('authTeacherUser').value.trim(),p=document.getElementById('authTeacherPass').value;if(!u||!p){msg('Isi username dan password terlebih dahulu.');return;}if(!(window.google&&google.script&&google.script.run)){msg('Backend autentikasi DEV belum terhubung.');return;}busy(b,true);google.script.run.withSuccessHandler(function(r){busy(b,false);if(!r||!r.ok){msg((r&&r.message)||'Login gagal.');return;}teacherSessionToken=r.sessionToken||'';if(!teacherSessionToken){msg('Login berhasil tetapi token sesi tidak diterima. Pastikan Kode.gs R4 terpasang dan web app DEV sudah diperbarui.');return;}sessionStorage.setItem('nusa_dev_session_token',teacherSessionToken);sessionStorage.setItem('nusa_dev_role',r.role||'teacher');sessionStorage.setItem('nusa_dev_name',r.displayName||u);try{localStorage.setItem('nusa_dev_session_token',teacherSessionToken);localStorage.setItem('nusa_dev_role',r.role||'teacher');localStorage.setItem('nusa_dev_name',r.displayName||u);}catch(storageErr){}showTeacherDashboard(r.displayName||u,r.role||'teacher');}).withFailureHandler(function(){busy(b,false);msg('Login gagal diproses oleh server DEV.');}).loginTeacher(u,p);});
   document.getElementById('btnChildLogin').addEventListener('click',function(){var b=this,u=document.getElementById('authChildUsername').value.trim().toLowerCase(),pin=document.getElementById('authChildPin').value;if(!u||!/^[0-9]{6}$/.test(pin)){msg('Masukkan username dan PIN tepat 6 angka.');return;}if(!(window.google&&google.script&&google.script.run)){msg('Backend autentikasi DEV belum terhubung.');return;}busy(b,true);google.script.run.withSuccessHandler(function(r){busy(b,false);if(!r||!r.ok){msg((r&&r.message)||'Username atau PIN tidak cocok.');return;}sessionStorage.setItem('nusa_dev_role','child');sessionStorage.setItem('nusa_dev_name',r.displayName||'Adik Pintar');sessionStorage.setItem('nusa_dev_child_id',r.childId||'');sessionStorage.setItem('nusa_dev_child_token',r.sessionToken||'');sessionStorage.setItem('nusa_dev_child_age',String(Number(r.age)||4));document.getElementById('authChildPin').value='';showAppForChild();document.getElementById('childAdminPanel').hidden=true;if(typeof window.nusaSetChildIdentity==='function'){window.nusaSetChildIdentity(r.displayName||'Adik Pintar',r.childId||'');}enterApp(r.displayName||'Adik Pintar');var childLogout=document.getElementById('btnChildLogout');if(childLogout)childLogout.hidden=false;if(typeof window.nusaLoadChildResultsFromServer==='function')window.nusaLoadChildResultsFromServer(r.sessionToken||'');if(typeof window.nusaOpenAgeModules==='function'){window.nusaOpenAgeModules(Number(r.age)||4);}else{msg('Login berhasil, tetapi modul sesuai usia belum dapat dibuka. Muat ulang aplikasi DEV.');}}).withFailureHandler(function(){busy(b,false);msg('Login gagal diproses oleh server DEV.');}).loginChildWithPin(u,pin);});
   document.getElementById('btnCloseChildAdmin').addEventListener('click',function(){document.getElementById('childAdminPanel').hidden=true;});
   var childRows=[];
@@ -2127,33 +2127,51 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     var pin=document.getElementById('authChildPin'); if(pin) pin.value='';
     var msgEl=document.getElementById('authStatus'); if(msgEl) msgEl.textContent='Anda telah keluar. Masukkan username dan PIN untuk masuk kembali.';
   });
-  document.getElementById('btnTeacherLogout').addEventListener('click',function(){var t=teacherSessionToken;try{google.script.run.revokeAuthSession(t);}catch(e){}['nusa_dev_session_token','nusa_dev_role','nusa_dev_name'].forEach(function(k){sessionStorage.removeItem(k);});teacherSessionToken='';document.getElementById('teacherDashboard').hidden=true;document.getElementById('childAdminPanel').hidden=true;document.getElementById('authGate').hidden=false;document.body.classList.add('auth-locked');document.getElementById('teacherPanel').hidden=false;document.getElementById('teacherResetPanel').hidden=true;});
+  document.getElementById('btnTeacherLogout').addEventListener('click',function(){var t=teacherSessionToken;try{google.script.run.revokeAuthSession(t);}catch(e){}['nusa_dev_session_token','nusa_dev_role','nusa_dev_name'].forEach(function(k){sessionStorage.removeItem(k);try{localStorage.removeItem(k);}catch(storageErr){}});teacherSessionToken='';document.getElementById('teacherDashboard').hidden=true;document.getElementById('childAdminPanel').hidden=true;document.getElementById('authGate').hidden=false;document.body.classList.add('auth-locked');document.getElementById('teacherPanel').hidden=false;document.getElementById('teacherResetPanel').hidden=true;});
   function enterApp(name){document.body.classList.remove('auth-locked');gate.hidden=true;var inp=document.getElementById('inputChildName');if(inp&&name){inp.value=name;}var top=document.getElementById('topName');if(top&&name)top.textContent=name;}
   // Restore the short-lived token only for server-validated actions. The server revalidates
   // every write against AUTH_SESSIONS and AUTH_USERS; stored client state never bypasses auth.
   var savedToken=sessionStorage.getItem('nusa_dev_session_token')||'';
   var savedRole=sessionStorage.getItem('nusa_dev_role')||'';
   var savedName=sessionStorage.getItem('nusa_dev_name')||'Adik Pintar';
-
-  // Restore only after the server confirms the saved teacher session is still valid.
-  if(savedToken && (savedRole==='teacher'||savedRole==='admin') && window.google && google.script && google.script.run){
+  // Recover teacher/admin session from persistent storage if the tab session was recreated.
+  try {
+    savedToken=savedToken||localStorage.getItem('nusa_dev_session_token')||'';
+    savedRole=savedRole||localStorage.getItem('nusa_dev_role')||'';
+    savedName=(savedName&&savedName!=='Adik Pintar')?savedName:(localStorage.getItem('nusa_dev_name')||savedName);
+  } catch(storageErr) {}
+  if(savedToken && (savedRole==='teacher'||savedRole==='admin')){
+    sessionStorage.setItem('nusa_dev_session_token',savedToken);
+    sessionStorage.setItem('nusa_dev_role',savedRole);
+    sessionStorage.setItem('nusa_dev_name',savedName);
     teacherSessionToken=savedToken;
-    google.script.run
-      .withSuccessHandler(function(rows){
-        // listChildProfilesForTeacher validates the session server-side.
-        showTeacherDashboard(savedName,savedRole);
-      })
-      .withFailureHandler(function(){
-        sessionStorage.removeItem('nusa_dev_session_token');
-        sessionStorage.removeItem('nusa_dev_role');
-        sessionStorage.removeItem('nusa_dev_name');
-        teacherSessionToken='';
-        document.getElementById('childAdminPanel').hidden=true;
-        gate.hidden=false;
-        document.body.classList.add('auth-locked');
-        msg('Sesi guru berakhir. Silakan login kembali.');
-      })
-      .listChildProfilesForTeacher(savedToken);
+    if(!(window.google && google.script && google.script.run)){
+      gate.hidden=false;
+      document.body.classList.add('auth-locked');
+      msg('Sesi tersimpan, tetapi koneksi backend DEV belum tersedia. Periksa koneksi lalu muat ulang; sesi tidak dihapus.');
+    } else {
+      google.script.run
+        .withSuccessHandler(function(rows){
+          // listChildProfilesForTeacher validates the saved session on the server.
+          showTeacherDashboard(savedName,savedRole);
+        })
+        .withFailureHandler(function(err){
+          var reason=String(err&&err.message||'');
+          var invalid=/sesi.*(tidak valid|berakhir|tidak ditemukan)|akses ditolak|akun guru tidak aktif|tidak memiliki hak akses/i.test(reason);
+          document.getElementById('childAdminPanel').hidden=true;
+          gate.hidden=false;
+          document.body.classList.add('auth-locked');
+          if(invalid){
+            ['nusa_dev_session_token','nusa_dev_role','nusa_dev_name'].forEach(function(k){sessionStorage.removeItem(k);try{localStorage.removeItem(k);}catch(storageErr){}});
+            teacherSessionToken='';
+            msg((reason||'Sesi guru tidak lagi valid.')+' Silakan login kembali.');
+          } else {
+            // Do not silently destroy a potentially valid session because of a temporary API/network error.
+            msg('Belum dapat memvalidasi sesi ke backend DEV. Token tetap disimpan; periksa koneksi/API lalu muat ulang. Detail: '+(reason||'server tidak merespons.'));
+          }
+        })
+        .listChildProfilesForTeacher(savedToken);
+    }
   } else if(savedRole==='child') {
     // R6.7: keep the child session across refresh in this tab and restore the assigned age modules.
     // The explicit Logout action remains responsible for clearing the child session.
