@@ -1277,6 +1277,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   }
 
   var nusaDynamicContentLoaded = false;
+  var nusaDynamicContentLoadedAges = {};
   var nusaDynamicContentLoading = false;
   function applyNusaDynamicContent(result, age) {
     if (!result || !result.ok || Number(result.age)!==Number(age)) return false;
@@ -1297,11 +1298,12 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     });
     if(!next.length) return false;
     DATA[String(age)]=next;
+    nusaDynamicContentLoadedAges[String(age)]=true;
     nusaDynamicContentLoaded=true;
     return true;
   }
   function loadNusaDynamicContent(age, done) {
-    if(nusaDynamicContentLoaded){done(true,'Konten database sudah dimuat.');return;}
+    if(nusaDynamicContentLoadedAges[String(age)]){done(true,'Konten database DEV aktif untuk usia '+age+' tahun.');return;}
     var token='';try{token=sessionStorage.getItem('nusa_dev_child_token')||'';}catch(e){}
     if(!token || !(window.google&&google.script&&google.script.run)){done(false,'Token sesi anak atau koneksi API tidak tersedia. Login ulang dan pastikan URL API DEV benar.');return;}
     if(nusaDynamicContentLoading){setTimeout(function(){loadNusaDynamicContent(age,done);},250);return;}
@@ -1309,7 +1311,23 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     google.script.run.withSuccessHandler(function(r){nusaDynamicContentLoading=false;var ok=applyNusaDynamicContent(r,age);done(ok,ok?'Konten database DEV aktif.':'API merespons tetapi materi/kegiatan/soal aktif tidak lengkap atau usia tidak cocok. Jalankan seeder dan periksa sheet LEARNING_MATERIALS, LEARNING_ACTIVITIES, LEARNING_QUESTIONS.');}).withFailureHandler(function(e){nusaDynamicContentLoading=false;done(false,(e&&e.message)||'Gagal menghubungi API konten DEV. Periksa URL deployment dan versi backend.');}).getChildLearningContent(token);
   }
 
-  function showAge(age) {
+  function showAge(age, skipContentLoad) {
+    if (!skipContentLoad && !nusaDynamicContentLoadedAges[String(age)]) {
+      var statusEl = document.getElementById('guideSub');
+      if (statusEl) statusEl.textContent = 'Memuat materi usia ' + age + ' tahun dari database DEV…';
+      loadNusaDynamicContent(age, function(ok, message) {
+        if (ok) {
+          if (statusEl) statusEl.textContent = message || 'Materi database DEV berhasil dimuat.';
+          showAge(age, true);
+        } else {
+          // Keep the built-in modules as a safe fallback, but make the actual failure visible.
+          showAge(age, true);
+          var currentStatus = document.getElementById('guideSub');
+          if (currentStatus) currentStatus.textContent = 'Materi database belum termuat: ' + (message || 'Periksa koneksi API DEV.');
+        }
+      });
+      return;
+    }
     ageNow = age;
     var list = DATA[String(age)] || [];
     var holder = document.getElementById('modList');
