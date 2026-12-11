@@ -834,7 +834,14 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
 <script>
 /* NUSA DEV API bridge: preserves existing google.script.run callback-style UI on GitHub Pages. */
 (function installNusaDevApiBridge(){
-  var apiUrl = 'https://script.google.com/macros/s/AKfycbyUj7PzGsuPMb1pAGOFbiHtt7exzg-jJtJ08IUTlPx3PxG704thGtPSLcFMQQXd-vZTnw/exec';
+  // Global compatibility helper: several existing app sections call escapeHtml
+  // from different IIFEs, so a helper scoped to the admin dashboard is insufficient.
+  window.escapeHtml = window.escapeHtml || function(value) {
+    return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
+    });
+  };
+  var apiUrl = 'https://script.google.com/macros/s/AKfycbyUj7PzGsuPMb1pAGOFbiHtt7exzg-jJt08IUTlPx3PxG704thGtPSLcFMQQXd-vZTnw/exec';
   window.NUSA_DEV_API_URL = window.NUSA_DEV_API_URL || apiUrl;
   if (window.google && window.google.script && window.google.script.run) return;
   function request(action, args, success, failure) {
