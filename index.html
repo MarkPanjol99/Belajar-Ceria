@@ -2168,8 +2168,28 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   function msg(s,ok){status.textContent=s||'';status.style.color=ok?'#137547':'#b42318';}
   function busy(btn,on){btn.disabled=!!on;btn.textContent=on?'Memeriksa...':btn.dataset.label;}
   ['btnTeacherLogin','btnChildLogin'].forEach(function(id){var b=document.getElementById(id);b.dataset.label=b.textContent;});
-  function choose(role){selectedRole=role;document.getElementById('teacherPanel').hidden=role!=='teacher';document.getElementById('childPanel').hidden=role!=='child';document.getElementById('tabTeacher').classList.toggle('active',role==='teacher');document.getElementById('tabChild').classList.toggle('active',role==='child');msg('');}
-  document.getElementById('tabTeacher').addEventListener('click',function(){choose('teacher');document.getElementById('teacherResetPanel').hidden=true;document.getElementById('teacherPanel').hidden=false;});document.getElementById('tabChild').addEventListener('click',function(){choose('child');document.getElementById('teacherResetPanel').hidden=true;});
+  function choose(role){
+    selectedRole = role === 'child' ? 'child' : 'teacher';
+    var gate = document.getElementById('authGate');
+    var teacherPanel = document.getElementById('teacherPanel');
+    var childPanel = document.getElementById('childPanel');
+    var resetPanel = document.getElementById('teacherResetPanel');
+    var tabTeacher = document.getElementById('tabTeacher');
+    var tabChild = document.getElementById('tabChild');
+    if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
+    document.body.classList.add('auth-locked');
+    if (teacherPanel) { teacherPanel.hidden = selectedRole !== 'teacher'; teacherPanel.style.display = selectedRole === 'teacher' ? 'block' : 'none'; }
+    if (childPanel) { childPanel.hidden = selectedRole !== 'child'; childPanel.style.display = selectedRole === 'child' ? 'block' : 'none'; }
+    if (resetPanel) { resetPanel.hidden = true; resetPanel.style.display = 'none'; }
+    if (tabTeacher) tabTeacher.classList.toggle('active', selectedRole === 'teacher');
+    if (tabChild) tabChild.classList.toggle('active', selectedRole === 'child');
+    msg('');
+    if (selectedRole === 'child') {
+      var userInput = document.getElementById('authChildUsername');
+      if (userInput) setTimeout(function(){ try { userInput.focus(); } catch(e){} }, 40);
+    }
+  }
+  document.getElementById('tabTeacher').addEventListener('click',function(){choose('teacher');document.getElementById('teacherResetPanel').hidden=true;document.getElementById('teacherPanel').hidden=false;});document.getElementById('tabChild').addEventListener('click',function(){choose('child');});
   function showTeacherReset(show){document.getElementById('teacherPanel').hidden=show;document.getElementById('childPanel').hidden=true;document.getElementById('teacherResetPanel').hidden=!show;document.getElementById('teacherOtpFields').hidden=true;document.getElementById('resetTeacherOtp').value='';document.getElementById('resetTeacherNewPass').value='';document.getElementById('resetTeacherConfirmPass').value='';document.getElementById('resetTeacherUser').value=document.getElementById('authTeacherUser').value.trim();msg('');}
   function resetApi(action,data){if(!NUSA_DEV_API_URL||NUSA_DEV_API_URL.indexOf('script.google.com')<0){return Promise.reject(new Error('URL API DEV belum dikonfigurasi. Atur window.NUSA_DEV_API_URL ke URL Web App DEV yang berakhiran /exec.'));}return fetch(NUSA_DEV_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,data:data||{}})}).then(function(r){if(!r.ok)throw new Error('Server DEV tidak merespons dengan baik.');return r.json();});}
   document.getElementById('btnForgotTeacherPassword').addEventListener('click',function(){showTeacherReset(true);});
