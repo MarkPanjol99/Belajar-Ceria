@@ -1311,11 +1311,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   var nusaDynamicContentLoadedAges = {};
   var nusaDynamicContentLoading = false;
   // Helper lokal untuk render konten anak; jangan bergantung pada helper dashboard admin.
-  function nusaEscapeHtml(value) {
-    return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
-    });
-  }
+  function nusaEscapeHtml(value) { return window.escapeHtml ? window.escapeHtml(value) : String(value == null ? '' : value); }
   function applyNusaDynamicContent(result, age) {
     if (!result || !result.ok || Number(result.age)!==Number(age)) return false;
     var mats=result.materials||[], acts=result.activities||[], qs=result.questions||[];
