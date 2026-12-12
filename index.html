@@ -4,8 +4,9 @@
 <script>
 /* Global HTML escaping helper: must exist before any app/dashboard script executes. */
 function escapeHtml(value) {
+  var map = {38:'&amp;',60:'&lt;',62:'&gt;',34:'&quot;',39:'&#39;'};
   return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    return map[ch.charCodeAt(0)];
   });
 }
 window.escapeHtml = escapeHtml;
@@ -846,8 +847,9 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   // Global compatibility helper: several existing app sections call escapeHtml
   // from different IIFEs, so a helper scoped to the admin dashboard is insufficient.
   window.escapeHtml = window.escapeHtml || function(value) {
-    return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
+    var map = {38:'&amp;',60:'&lt;',62:'&gt;',34:'&quot;',39:'&#39;'};
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+      return map[ch.charCodeAt(0)];
     });
   };
   var apiUrl = 'https://script.google.com/macros/s/AKfycbyUj7PzGsuPMb1pAGOFbiHtt7exzg-jJt08IUTlPx3PxG704thGtPSLcFMQQXd-vZTnw/exec';
