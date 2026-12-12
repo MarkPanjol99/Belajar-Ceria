@@ -1314,7 +1314,24 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     DATA[String(age)] = kept.concat(next);
     nusaDynamicContentLoadedAges[String(age)]=true;
     nusaDynamicContentLoaded=true;
+    // Cache only learning-content records (never session tokens) so extra modules
+    // are available immediately after refresh while the DEV API revalidates them.
+    try {
+      if (result && result.ok) localStorage.setItem('nusa_learning_content_cache_v1_age_' + age, JSON.stringify(result));
+    } catch (cacheErr) {}
     return true;
+  }
+  function loadNusaCachedContent(age) {
+    try {
+      var raw = localStorage.getItem('nusa_learning_content_cache_v1_age_' + age);
+      if (!raw) return false;
+      var cached = JSON.parse(raw);
+      if (!cached || !cached.ok || Number(cached.age) !== Number(age)) return false;
+      var applied = applyNusaDynamicContent(cached, age);
+      // A cache hit is for instant rendering only; still revalidate with the server.
+      nusaDynamicContentLoadedAges[String(age)] = false;
+      return applied;
+    } catch (cacheErr) { return false; }
   }
   function loadNusaDynamicContent(age, done) {
     if(nusaDynamicContentLoadedAges[String(age)]){done(true,'Konten database DEV aktif untuk usia '+age+' tahun.');return;}
@@ -2139,15 +2156,20 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     ageNow = n;
     var welcome = document.getElementById('welcomeBox');
     if (welcome) { welcome.hidden = true; welcome.style.display = 'none'; }
-    // Render the built-in modules immediately so refresh/login never leaves a blank page
-    // while the optional DEV content API is slow or unavailable.
+    // Restore spreadsheet-backed modules from local cache before first paint,
+    // then refresh the cache from DEV in the background.
+    var restoredCachedContent = false;
+    if (!nusaDynamicContentLoadedAges[String(n)]) restoredCachedContent = loadNusaCachedContent(n);
+    // Render immediately: built-in modules plus any cached spreadsheet modules.
     try { showAge(n, true); } catch (renderErr) {
       var renderStatus = document.getElementById('guideSub');
       if (renderStatus) renderStatus.textContent = 'Belum bisa menampilkan modul: ' + (renderErr.message || renderErr);
     }
     var statusNow = document.getElementById('guideSub');
-    if (statusNow) statusNow.textContent = 'Modul usia ' + n + ' tahun siap.';
-    // Cache per jenjang: refresh dynamic content in the background without blocking the module list.
+    if (statusNow) statusNow.textContent = restoredCachedContent
+      ? 'Modul usia ' + n + ' tahun siap; materi tambahan dari cache sedang diperbarui.'
+      : 'Modul usia ' + n + ' tahun siap.';
+    // Refresh dynamic content in the background without blocking the module list.
     if (nusaDynamicContentLoadedAges[String(n)]) return;
     loadNusaDynamicContent(n,function(ok,detail){
       if(ok){
