@@ -2076,8 +2076,19 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   document.querySelectorAll('.age-box').forEach(function(box) {
     box.addEventListener('click', function() {
       var a = parseInt(box.getAttribute('data-age'), 10);
+      // Akun anak hanya boleh membuka jenjang yang ditetapkan pada profilnya.
+      var childRole = false, assignedAge = 0;
       try {
-        showAge(a);
+        childRole = sessionStorage.getItem('nusa_dev_role') === 'child';
+        assignedAge = Number(sessionStorage.getItem('nusa_dev_child_age')) || 0;
+      } catch (_) {}
+      if (childRole && assignedAge && a !== assignedAge) {
+        var guideStatus = document.getElementById('guideSub');
+        if (guideStatus) guideStatus.textContent = 'Jenjang akun ini adalah usia ' + assignedAge + ' tahun. Modul usia lain tidak dapat dibuka.';
+        return;
+      }
+      try {
+        showAge(childRole && assignedAge ? assignedAge : a);
       } catch (err) {
         var status = document.getElementById('guideSub');
         if (status) status.textContent = 'Gagal membuka modul: ' + (err.message || err);
@@ -2128,7 +2139,8 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     ageNow = n;
     var welcome = document.getElementById('welcomeBox');
     if (welcome) { welcome.hidden = true; welcome.style.display = 'none'; }
-    if (nusaDynamicContentLoaded) { showAge(n); return; }
+    // Cache per jenjang, bukan satu boolean global: setiap usia harus memuat kontennya sendiri.
+    if (nusaDynamicContentLoadedAges[String(n)]) { showAge(n); return; }
     var holder=document.getElementById('modList');
     if(holder) holder.innerHTML='<div style="padding:18px;text-align:center">Memuat materi belajar untuk usia '+n+' tahun…</div>';
     loadNusaDynamicContent(n,function(ok,detail){
