@@ -1281,8 +1281,9 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   var nusaDynamicContentLoading = false;
   // Helper lokal untuk render konten anak; jangan bergantung pada helper dashboard admin.
   function nusaEscapeHtml(value) {
-    return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
+    var map = {38:'&amp;',60:'&lt;',62:'&gt;',34:'&quot;',39:'&#39;'};
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+      return map[ch.charCodeAt(0)];
     });
   }
   function applyNusaDynamicContent(result, age) {
