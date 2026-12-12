@@ -1,16 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<script>
-/* Global HTML escaping helper: must exist before any app/dashboard script executes. */
-function escapeHtml(value) {
-  var map = {38:'&amp;',60:'&lt;',62:'&gt;',34:'&quot;',39:'&#39;'};
-  return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
-    return map[ch.charCodeAt(0)];
-  });
-}
-window.escapeHtml = escapeHtml;
-</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
@@ -612,19 +602,6 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
 </style>
 
 <meta name="nusa-dev-build" content="R4-child-logout-cross-device-stars">
-<style id="nusa-auth-click-fix">
-/* DEV emergency fix: keep login gate and all controls interactive on mobile browsers. */
-#authGate { pointer-events:auto !important; touch-action:pan-y !important; z-index:2147483000 !important; }
-#authGate .auth-shell, #authGate .auth-form-wrap, #authGate .auth-tabs,
-#authGate .auth-tab, #authGate .auth-panel, #authGate .auth-field,
-#authGate input, #authGate button, #authGate label, #authGate .auth-status {
-  pointer-events:auto !important;
-  touch-action:manipulation !important;
-}
-#authGate input, #authGate button { position:relative; z-index:1; }
-#authGate .auth-panel[hidden] { display:none !important; }
-#authGate #childPanel:not([hidden]) { display:block !important; visibility:visible !important; opacity:1 !important; }
-</style>
 </head>
 <body class="auth-locked">
 <div id="authGate">
@@ -857,15 +834,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
 <script>
 /* NUSA DEV API bridge: preserves existing google.script.run callback-style UI on GitHub Pages. */
 (function installNusaDevApiBridge(){
-  // Global compatibility helper: several existing app sections call escapeHtml
-  // from different IIFEs, so a helper scoped to the admin dashboard is insufficient.
-  window.escapeHtml = window.escapeHtml || function(value) {
-    var map = {38:'&amp;',60:'&lt;',62:'&gt;',34:'&quot;',39:'&#39;'};
-    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
-      return map[ch.charCodeAt(0)];
-    });
-  };
-  var apiUrl = 'https://script.google.com/macros/s/AKfycbyUj7PzGsuPMb1pAGOFbiHtt7exzg-jJt08IUTlPx3PxG704thGtPSLcFMQQXd-vZTnw/exec';
+  var apiUrl = 'https://script.google.com/macros/s/AKfycbyUj7PzGsuPMb1pAGOFbiHtt7exzg-jJtJ08IUTlPx3PxG704thGtPSLcFMQQXd-vZTnw/exec';
   window.NUSA_DEV_API_URL = window.NUSA_DEV_API_URL || apiUrl;
   if (window.google && window.google.script && window.google.script.run) return;
   function request(action, args, success, failure) {
@@ -1311,7 +1280,11 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   var nusaDynamicContentLoadedAges = {};
   var nusaDynamicContentLoading = false;
   // Helper lokal untuk render konten anak; jangan bergantung pada helper dashboard admin.
-  function nusaEscapeHtml(value) { return window.escapeHtml ? window.escapeHtml(value) : String(value == null ? '' : value); }
+  function nusaEscapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>\"']/g, function(ch) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch];
+    });
+  }
   function applyNusaDynamicContent(result, age) {
     if (!result || !result.ok || Number(result.age)!==Number(age)) return false;
     var mats=result.materials||[], acts=result.activities||[], qs=result.questions||[];
@@ -2177,28 +2150,8 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
   function msg(s,ok){status.textContent=s||'';status.style.color=ok?'#137547':'#b42318';}
   function busy(btn,on){btn.disabled=!!on;btn.textContent=on?'Memeriksa...':btn.dataset.label;}
   ['btnTeacherLogin','btnChildLogin'].forEach(function(id){var b=document.getElementById(id);b.dataset.label=b.textContent;});
-  function choose(role){
-    selectedRole = role === 'child' ? 'child' : 'teacher';
-    var gate = document.getElementById('authGate');
-    var teacherPanel = document.getElementById('teacherPanel');
-    var childPanel = document.getElementById('childPanel');
-    var resetPanel = document.getElementById('teacherResetPanel');
-    var tabTeacher = document.getElementById('tabTeacher');
-    var tabChild = document.getElementById('tabChild');
-    if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
-    document.body.classList.add('auth-locked');
-    if (teacherPanel) { teacherPanel.hidden = selectedRole !== 'teacher'; teacherPanel.style.display = selectedRole === 'teacher' ? 'block' : 'none'; }
-    if (childPanel) { childPanel.hidden = selectedRole !== 'child'; childPanel.style.display = selectedRole === 'child' ? 'block' : 'none'; }
-    if (resetPanel) { resetPanel.hidden = true; resetPanel.style.display = 'none'; }
-    if (tabTeacher) tabTeacher.classList.toggle('active', selectedRole === 'teacher');
-    if (tabChild) tabChild.classList.toggle('active', selectedRole === 'child');
-    msg('');
-    if (selectedRole === 'child') {
-      var userInput = document.getElementById('authChildUsername');
-      if (userInput) setTimeout(function(){ try { userInput.focus(); } catch(e){} }, 40);
-    }
-  }
-  document.getElementById('tabTeacher').addEventListener('click',function(){choose('teacher');document.getElementById('teacherResetPanel').hidden=true;document.getElementById('teacherPanel').hidden=false;});document.getElementById('tabChild').addEventListener('click',function(){choose('child');});
+  function choose(role){selectedRole=role;document.getElementById('teacherPanel').hidden=role!=='teacher';document.getElementById('childPanel').hidden=role!=='child';document.getElementById('tabTeacher').classList.toggle('active',role==='teacher');document.getElementById('tabChild').classList.toggle('active',role==='child');msg('');}
+  document.getElementById('tabTeacher').addEventListener('click',function(){choose('teacher');document.getElementById('teacherResetPanel').hidden=true;document.getElementById('teacherPanel').hidden=false;});document.getElementById('tabChild').addEventListener('click',function(){choose('child');document.getElementById('teacherResetPanel').hidden=true;});
   function showTeacherReset(show){document.getElementById('teacherPanel').hidden=show;document.getElementById('childPanel').hidden=true;document.getElementById('teacherResetPanel').hidden=!show;document.getElementById('teacherOtpFields').hidden=true;document.getElementById('resetTeacherOtp').value='';document.getElementById('resetTeacherNewPass').value='';document.getElementById('resetTeacherConfirmPass').value='';document.getElementById('resetTeacherUser').value=document.getElementById('authTeacherUser').value.trim();msg('');}
   function resetApi(action,data){if(!NUSA_DEV_API_URL||NUSA_DEV_API_URL.indexOf('script.google.com')<0){return Promise.reject(new Error('URL API DEV belum dikonfigurasi. Atur window.NUSA_DEV_API_URL ke URL Web App DEV yang berakhiran /exec.'));}return fetch(NUSA_DEV_API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,data:data||{}})}).then(function(r){if(!r.ok)throw new Error('Server DEV tidak merespons dengan baik.');return r.json();});}
   document.getElementById('btnForgotTeacherPassword').addEventListener('click',function(){showTeacherReset(true);});
