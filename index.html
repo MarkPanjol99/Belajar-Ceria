@@ -1267,7 +1267,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     stopVoice();
     ['viewAge', 'viewModules', 'viewStage'].forEach(function(v) {
       var el = document.getElementById(v);
-      if (el) el.className = (v === id) ? 'view active' : 'view';
+      if (el) { el.className = (v === id) ? 'view active' : 'view'; if (v !== id) el.hidden = true; else el.hidden = false; }
     });
     var tt = document.getElementById('topTitle');
     if (tt) tt.textContent = title;
@@ -2268,7 +2268,18 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     var msgEl=document.getElementById('authStatus'); if(msgEl) msgEl.textContent='Anda telah keluar. Masukkan username dan PIN untuk masuk kembali.';
   });
   document.getElementById('btnTeacherLogout').addEventListener('click',function(){var t=teacherSessionToken;try{google.script.run.revokeAuthSession(t);}catch(e){}['nusa_dev_session_token','nusa_dev_role','nusa_dev_name'].forEach(function(k){sessionStorage.removeItem(k);try{localStorage.removeItem(k);}catch(storageErr){}});teacherSessionToken='';document.getElementById('teacherDashboard').hidden=true;document.getElementById('childAdminPanel').hidden=true;document.getElementById('authGate').hidden=false;document.body.classList.add('auth-locked');document.getElementById('teacherPanel').hidden=false;document.getElementById('teacherResetPanel').hidden=true;});
-  function enterApp(name){document.body.classList.remove('auth-locked');gate.hidden=true;var inp=document.getElementById('inputChildName');if(inp&&name){inp.value=name;}var top=document.getElementById('topName');if(top&&name)top.textContent=name;}
+  function enterApp(name){document.body.classList.remove('auth-locked');gate.hidden=true;var inp=document.getElementById('inputChildName');if(inp&&name){inp.value=name;}var top=document.getElementById('topName');if(top&&name)top.textContent=name;
+    // Anak langsung masuk ke daftar modul sesuai usia profil, tanpa layar pemilih usia.
+    var role='', childAge=0;
+    try { role=sessionStorage.getItem('nusa_dev_role')||''; childAge=Number(sessionStorage.getItem('nusa_dev_child_age'))||0; } catch(_) {}
+    if(role==='child' && [4,5,6].indexOf(childAge)!==-1) {
+      var welcome=document.getElementById('welcomeBox');
+      if(welcome){welcome.hidden=true;welcome.style.display='none';}
+      var ageView=document.getElementById('viewAge');
+      if(ageView){ageView.className='view';ageView.hidden=true;}
+      if(typeof window.nusaOpenAgeModules==='function') window.nusaOpenAgeModules(childAge);
+    }
+  }
   // Restore the short-lived token only for server-validated actions. The server revalidates
   // every write against AUTH_SESSIONS and AUTH_USERS; stored client state never bypasses auth.
   var savedToken=sessionStorage.getItem('nusa_dev_session_token')||'';
