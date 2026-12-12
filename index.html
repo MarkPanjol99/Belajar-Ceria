@@ -1371,7 +1371,7 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     // Force the expected view even if a peripheral helper throws.
     ['viewAge', 'viewModules', 'viewStage'].forEach(function(v) {
       var el = document.getElementById(v);
-      if (el) el.className = (v === 'viewModules') ? 'view active' : 'view';
+      if (el) { el.className = (v === 'viewModules') ? 'view active' : 'view'; el.hidden = (v !== 'viewModules'); }
     });
     var tt = document.getElementById('topTitle');
     if (tt) tt.textContent = '📚 Modul Usia ' + age + ' Tahun';
