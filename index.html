@@ -2139,16 +2139,26 @@ button,input,select,textarea{font:inherit!important}button{cursor:pointer;touch-
     ageNow = n;
     var welcome = document.getElementById('welcomeBox');
     if (welcome) { welcome.hidden = true; welcome.style.display = 'none'; }
-    // Cache per jenjang, bukan satu boolean global: setiap usia harus memuat kontennya sendiri.
-    if (nusaDynamicContentLoadedAges[String(n)]) { showAge(n); return; }
-    var holder=document.getElementById('modList');
-    if(holder) holder.innerHTML='<div style="padding:18px;text-align:center">Memuat materi belajar untuk usia '+n+' tahun…</div>';
+    // Render the built-in modules immediately so refresh/login never leaves a blank page
+    // while the optional DEV content API is slow or unavailable.
+    try { showAge(n, true); } catch (renderErr) {
+      var renderStatus = document.getElementById('guideSub');
+      if (renderStatus) renderStatus.textContent = 'Belum bisa menampilkan modul: ' + (renderErr.message || renderErr);
+    }
+    var statusNow = document.getElementById('guideSub');
+    if (statusNow) statusNow.textContent = 'Modul usia ' + n + ' tahun siap.';
+    // Cache per jenjang: refresh dynamic content in the background without blocking the module list.
+    if (nusaDynamicContentLoadedAges[String(n)]) return;
     loadNusaDynamicContent(n,function(ok,detail){
-      if(ok){showAge(n);var successStatus=document.getElementById('guideSub');if(successStatus)successStatus.textContent='Materi dari database DEV berhasil dimuat untuk usia '+n+' tahun.';return;}
-      // Keep the previous built-in modules usable, but clearly disclose that DB content did not load.
-      showAge(n);
+      if(ok){
+        showAge(n, true);
+        var successStatus=document.getElementById('guideSub');
+        if(successStatus)successStatus.textContent='Materi database DEV berhasil dimuat untuk usia '+n+' tahun.';
+        return;
+      }
+      // Built-in modules stay visible if the database/API cannot be reached.
       var status=document.getElementById('guideSub');
-      if(status) status.textContent='PERINGATAN: masih memakai modul bawaan lama. '+(detail||'Konten database DEV gagal dimuat.')+' Jika baru memasang R14, jalankan seedNusaLearningContentDEV(), deploy backend DEV versi terbaru, dan pastikan URL API di HTML menunjuk ke deployment tersebut.';
+      if(status) status.textContent='Modul bawaan usia '+n+' tahun ditampilkan. Materi tambahan belum termuat: '+(detail||'Periksa koneksi API DEV.');
     });
   };
 })();
